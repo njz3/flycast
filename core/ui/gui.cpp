@@ -95,6 +95,7 @@ using LockGuard = std::lock_guard<std::recursive_mutex>;
 
 static Toast toast;
 static ThreadRunner uiThreadRunner;
+static void resetNotification();
 
 static void emuEventCallback(Event event, void *)
 {
@@ -465,6 +466,7 @@ void gui_open_settings()
 
 void gui_start_game(const std::string& path)
 {
+	resetNotification();
 	const LockGuard lock(guiMutex);
 	if (gui_state != GuiState::Main && gui_state != GuiState::Closed && gui_state != GuiState::Commands
 			&& gui_state != GuiState::Pause)
@@ -784,7 +786,7 @@ static void contentpath_warning_popup()
 
 void os_notify(const char *msg, int durationMs, const char *details)
 {
-	if (gui_state != GuiState::Closed && gui_state != GuiState::Pause)
+	if (gui_state != GuiState::Closed && gui_state != GuiState::Pause && gui_state != GuiState::Loading)
 	{
 		std::lock_guard<std::mutex> _{osd_message_mutex};
 		osd_message = msg;
@@ -801,6 +803,13 @@ static std::string get_notification()
 	if (!osd_message.empty() && getTimeMs() >= osd_message_end)
 		osd_message.clear();
 	return osd_message;
+}
+
+static void resetNotification()
+{
+	toast.clear();
+	std::lock_guard<std::mutex> _(osd_message_mutex);
+	osd_message.clear();
 }
 
 static void drawPauseIcon()
@@ -844,7 +853,7 @@ static void gameTooltip(const std::string& tip)
 static bool gameImageButton(ImguiTexture& texture, const std::string& tooltip, ImVec2 size, const std::string& gameName)
 {
 	bool pressed = texture.button("##imagebutton", size, gameName);
-	if (ImGui::IsRectVisible(size))
+	if (ImGui::IsItemVisible())
 		gameTooltip(tooltip);
 
     return pressed;
@@ -1446,12 +1455,8 @@ static std::string getFPSNotification()
 			LastFPSTime = now;
 			lastFrameCount = MainFrameCount;
 		}
-		if (fps >= 0.f && fps < 9999.f) {
-			char text[32];
-			snprintf(text, sizeof(text), "F:%4.1f%s", fps, settings.input.fastForwardMode ? " >>" : "");
-
-			return std::string(text);
-		}
+		if (fps >= 0.f && fps < 9999.f)
+			return strprintf("F:%4.1f%s", fps, settings.input.fastForwardMode ? " >>" : "");
 	}
 	return std::string(settings.input.fastForwardMode ? ">>" : "");
 }

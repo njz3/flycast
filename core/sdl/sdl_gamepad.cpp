@@ -929,13 +929,11 @@ SDLMouse::SDLMouse(u32 mouseId) : Mouse("SDL"), mouseId(mouseId)
 void SDLMouse::refreshName()
 {
 	if (mouseId == 0)
-	{
-		this->_name = i18n::Ts("Default Mouse");
-		this->_mappingName = "Default Mouse";
-	}
+		setTranslatableName(Tnop("Default Mouse"));
 	else
 	{
-		this->_name = strprintf(i18n::T("Mouse %d"), mouseId);
-		this->_mappingName = strprintf("Mouse %d", mouseId);
+		// The number isn't part of the translated text
+		rawName = strprintf("Mouse %d", mouseId);
+		_name = strprintf(i18n::T("Mouse %d"), mouseId);
 	}
 }

@@ -9,6 +9,9 @@
 #if defined(USE_VULKAN)
 #include <SDL_vulkan.h>
 #endif
+#if defined(USE_METAL)
+#include <SDL_metal.h>
+#endif
 #endif
 #include "hw/maple/maple_devs.h"
 #include "sdl_gamepad.h"
@@ -43,6 +46,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <memory>
+#include <optional>
 
 static SDL_Window* window = NULL;
 static u32 windowFlags;
@@ -60,6 +64,7 @@ static bool mouseCaptured;
 static std::string clipboardText;
 static std::string barcode;
 static u64 lastBarcodeTime;
+static std::optional<std::string> pendingGamePath;
 
 // The window title: this branch of Flycast and its build version, before the game
 static const std::string WindowTitle = "Flycast FFB Edition " GIT_VERSION;
@@ -362,6 +367,7 @@ void input_sdl_init()
 void input_sdl_quit()
 {
 	EventManager::unlisten(Event::Start, emuEventCallback);
+	pendingGamePath.reset();
 	EventManager::unlisten(Event::Terminate, emuEventCallback);
 	EventManager::unlisten(Event::Pause, emuEventCallback);
 	EventManager::unlisten(Event::Resume, emuEventCallback);
@@ -428,6 +434,18 @@ bool sdl_queue_open_file(const char *path)
 
 static void handleSlaveKeyboardEvents();
 
+// Input is also polled from Maple DMA in unthreaded mode. Defer game changes
+// until the outer UI loop, after the emulation call stack has unwound.
+void sdl_start_pending_game()
+{
+	if (pendingGamePath)
+	{
+		std::string path = std::move(*pendingGamePath);
+		pendingGamePath.reset();
+		gui_start_game(path);
+	}
+}
+
 void input_sdl_handle()
 {
 	SDLGamepad::UpdateRumble();
@@ -439,7 +457,8 @@ void input_sdl_handle()
 	{
 		if (event.type == openFileEventType())
 		{
-			gui_start_game((const char *)event.user.data1);
+			if (!pendingGamePath)
+				pendingGamePath = (const char *)event.user.data1;
 			SDL_free(event.user.data1);
 			continue;
 		}
@@ -676,7 +695,8 @@ void input_sdl_handle()
 				break;
 
 			case SDL_DROPFILE:
-				gui_start_game(event.drop.file);
+				if (!pendingGamePath)
+					pendingGamePath = event.drop.file;
 				SDL_free(event.drop.file);
 				break;
 
@@ -764,10 +784,18 @@ bool sdl_update_display_metrics(SDL_Window *window, u32 windowFlags)
 		SDL_GL_GetDrawableSize(window, &settings.display.width, &settings.display.height);
 	else
 #endif
+#ifdef USE_METAL
+	if (windowFlags & SDL_WINDOW_METAL)
+		SDL_Metal_GetDrawableSize(window, &settings.display.width, &settings.display.height);
+	else
+#endif
 	{
 		settings.display.width = windowWidth;
 		settings.display.height = windowHeight;
 	}
+	// windows can report a 0x0 size when window is minimized
+	settings.display.width = std::max(settings.display.width, 1);
+	settings.display.height = std::max(settings.display.height, 1);
 
 	if (windowWidth > 0)
 		settings.display.pointScale = (float)settings.display.width / windowWidth;
@@ -1036,6 +1064,8 @@ bool sdl_recreate_window(u32 flags)
 			}
 		}
 	}
+	settings.display.width = std::max(settings.display.width, 1);
+	settings.display.height = std::max(settings.display.height, 1);
 
 	return true;
 }

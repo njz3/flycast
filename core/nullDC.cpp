@@ -19,6 +19,7 @@
 #include "serialize.h"
 #include "oslib/i18n.h"
 #include "input/maplelink.h"
+#include "achievements/achievements.h"
 #ifdef TARGET_UWP
 #include <winrt/Windows.System.h>
 #include <winrt/Windows.Foundation.h>
@@ -166,6 +167,7 @@ void SaveSettings()
 
 void flycast_term()
 {
+	achievements::term();
 	gui_cancel_load();
 	lua::term();
 	emu.unloadGame();
@@ -273,7 +275,7 @@ bool dc_savestate(const std::string& path) {
 }
 
 // path: this file instead of the slot's (agent mode)
-static bool loadstate(int index, const std::string& path)
+static bool loadstate(int index, const std::string& path, bool quiet)
 {
 	if (!dc_savestateAllowed() || settings.raHardcoreMode)
 		return false;
@@ -299,7 +301,8 @@ static bool loadstate(int index, const std::string& path)
 	if (f == nullptr)
 	{
 		WARN_LOG(SAVESTATE, "Failed to load state - could not open %s for reading", filename.c_str());
-		os_notify(i18n::T("Save state not found"), 2000);
+		if (!quiet)
+			os_notify(i18n::T("Save state not found"), 2000);
 		return false;
 	}
 	SavestateHeader header;
@@ -384,12 +387,12 @@ static bool loadstate(int index, const std::string& path)
 	return true;
 }
 
-void dc_loadstate(int index) {
-	loadstate(index, "");
+void dc_loadstate(int index, bool quiet) {
+	loadstate(index, "", quiet);
 }
 
 bool dc_loadstate(const std::string& path) {
-	return loadstate(0, path);
+	return loadstate(0, path, false);
 }
 
 time_t dc_getStateCreationDate(int index)

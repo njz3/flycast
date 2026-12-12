@@ -115,7 +115,7 @@ struct PipelineShader
 	bool trilinear;
 	int palette;	// 1 if nearest, 2 if bilinear
 	bool naomi2;
-	bool divPosZ;
+	bool scalePos;
 	bool dithering;
 	bool secAccum;
 };
@@ -233,6 +233,7 @@ struct gl_ctx
 	struct
 	{
 		GLuint program;
+		bool scalePos;
 
 		GLint depth_scale;
 		GLint sp_ShaderColor;
@@ -406,6 +407,19 @@ GLuint gl_CompileShader(const char* shader, GLuint type);
 GLuint gl_CompileAndLink(const char *vertexShader, const char *fragmentShader);
 bool CompilePipelineShader(PipelineShader* s);
 extern const char* GouraudSource;
+void glCreateModVolShaders();
+
+template <typename Shader>
+void glUpdateModVolScale(Shader& shader)
+{
+	bool scalePos = !settings.platform.isNaomi2() && config::ScaleVertexPos;
+	if (shader.scalePos != scalePos)
+	{
+		glcache.DeleteProgram(shader.program);
+		shader.program = 0;
+		shader.scalePos = scalePos;
+	}
+}
 
 extern struct ShaderUniforms_t
 {
@@ -466,10 +480,13 @@ public:
 	TextureCacheData(TextureCacheData&& other) : BaseTextureCacheData(std::move(other)) {
 		std::swap(texID, other.texID);
 		std::swap(customTextureObject, other.customTextureObject);
+		std::swap(storage, other.storage);
 	}
 
 	GLuint texID = 0;   //gl texture
 	bool customTextureObject = false;
+	// width, height, mipmap levels and internal format of the immutable storage of texID. All 0 if unknown.
+	std::array<int, 4> storage {};
 	std::string GetId() override { return std::to_string(texID); }
 	void UploadToGPU(int width, int height, const u8 *temp_tex_buffer, bool mipmapped, bool mipmapsIncluded = false) override;
 	bool uploadCustomTexture(const PreparedCustomTexture& texture, bool mipmapped) override;

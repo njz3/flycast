@@ -51,7 +51,7 @@ public:
 		: KeyboardDevice(maple_port, "RAW"), handle(handle)
 	{
 		this->_name = name;
-		this->_mappingName = name;
+		this->rawName = name;
 		this->_unique_id = uniqueId;
 		std::replace(this->_unique_id.begin(), this->_unique_id.end(), '=', '_');
 		std::replace(this->_unique_id.begin(), this->_unique_id.end(), '[', '_');

@@ -25,14 +25,17 @@ target_sources(${PROJECT_NAME} PRIVATE
         src/Sh4InterpreterTest.cpp
         src/SorterTest.cpp
         src/MmuTest.cpp
+        src/WinCEMmuTest.cpp
         src/HttpTest.cpp
         src/IniFileTest.cpp
         src/hw/modem/v42Test.cpp
         src/hw/modem/v42bisTest.cpp
+        src/hw/gdrom/GdromSubcodeTest.cpp
         src/hw/sh4/modules/TimerTest.cpp
         src/imgread/ChdTest.cpp
         src/imgread/CueTest.cpp
         src/imgread/GdiTest.cpp
+        src/imgread/IsoFsTest.cpp
         src/input/ButtonComboTest.cpp
         src/input/GamepadInputHandlingTest.cpp
         src/input/MultiBindMappingTest.cpp
@@ -43,6 +46,10 @@ target_sources(${PROJECT_NAME} PRIVATE
         src/input/SDLControllerMappingTest.cpp
         src/oslib/I18nTest.cpp
         src/rend/FramebufferWriteTest.cpp
+        src/rend/opengl/GlShaderTest.cpp
+        src/rend/opengl/GlOITShaderTest.cpp
+        src/rend/vulkan/VkShaderTest.cpp
+        src/rend/vulkan/VkOITShaderTest.cpp
         src/util/Md5SumTest.cpp
         src/util/PeriodicThreadTest.cpp
         src/util/TsQueueTest.cpp

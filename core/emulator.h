@@ -36,8 +36,8 @@ void SaveSettings();
 int flycast_init(int argc, char* argv[]);
 void flycast_term();
 void dc_exit();
-void dc_savestate(int index = 0, const u8 *pngData = nullptr, u32 pngSize = 0);
-void dc_loadstate(int index = 0);
+void dc_savestate(int index, const u8 *pngData = nullptr, u32 pngSize = 0);
+void dc_loadstate(int index, bool quiet = false);
 // A state in a given file (agent mode). True if done
 bool dc_savestate(const std::string& path);
 bool dc_loadstate(const std::string& path);
@@ -55,7 +55,8 @@ enum class Event {
 	Network,
 	DiskChange,
 	LocaleChange,
-	max = LocaleChange
+	RichPresence,
+    max = RichPresence
 };
 
 class EventManager

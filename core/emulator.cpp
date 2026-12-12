@@ -22,6 +22,7 @@
 #include "cfg/option.h"
 #include "hw/aica/aica_if.h"
 #include "imgread/common.h"
+#include "imgread/isofs.h"
 #include "hw/naomi/naomi_cart.h"
 #include "reios/reios.h"
 #include "hw/sh4/modules/mmu.h"
@@ -58,6 +59,17 @@
 
 settings_t settings;
 constexpr char const *BIOS_TITLE = "Dreamcast BIOS";
+
+extern Disc *disc;
+
+// ISO9660 volume ID of the current disc
+static std::string getVolumeId()
+{
+	if (disc == nullptr)
+		return {};
+	IsoFs isofs(disc);
+	return isofs.getVolumeId();
+}
 
 static void loadSpecialSettings()
 {
@@ -159,7 +171,11 @@ static void loadSpecialSettings()
 				// Pro Pinball - Trilogy (EU)
 				|| prod_id == "T30701D 50"
 				// Jikkyo Powerful Pro Yakyu
-				|| prod_id == "T9507M")
+				|| prod_id == "T9507M"
+				// Pia Carrott 2
+				|| prod_id == "T20109M"
+				// Shinki Sekai Evolution
+				|| prod_id == "T38701M")
 		{
 			INFO_LOG(BOOT, "Enabling RTT Copy to VRAM for game %s", prod_id.c_str());
 			config::RenderToTextureBuffer.override(true);
@@ -358,12 +374,11 @@ static void loadSpecialSettings()
 			NOTICE_LOG(BOOT, "Forcing English Language");
 			config::Language.override(1);
 		}
-		if (prod_id == "T-9701N"			// Mortal Kombat (US)
-				|| prod_id == "T9701D")		// Mortal Kombat (EU)
-		{
-			NOTICE_LOG(BOOT, "Disabling Native Depth Interpolation");
-			config::NativeDepthInterpolation.override(false);
-		}
+		// The copy protection of these games relies on TLB misses raised by store queue writes.
+		settings.content.fullMmu = prod_id == "T65181N"		// Ghost Blade, Pier Solar and the Great Architects
+				|| prod_id == "GANRYU";
+		if (settings.content.fullMmu)
+			NOTICE_LOG(BOOT, "Enabling full MMU");
 		// Per-pixel transparent layers
 		int layers = 0;
 		if (prod_id == "MK-51011"			// Time Stalkers (US)
@@ -583,10 +598,9 @@ int getGamePlatform(const std::string& filename)
 	std::string extension = get_file_extension(filename);
 	if (extension.empty())
 		return DC_PLATFORM_DREAMCAST;	// unknown
-	if (extension == "zip" || extension == "7z")
+	if (extension == "zip" || extension == "7z"
+			|| extension == "bin" || extension == "dat" || extension == "lst")
 		return naomi_cart_GetPlatform(filename.c_str());
-	if (extension == "bin" || extension == "dat")
-		return DC_PLATFORM_NAOMI;
 
 	return DC_PLATFORM_DREAMCAST;
 }
@@ -709,7 +723,7 @@ void Emulator::loadGame(const char *path, LoadProgress *progress)
 			if (config::GGPOEnable)
 				dc_loadstate(-1);
 			else if (config::AutoLoadState && !naomiNetworkSupported() && !settings.naomi.multiboard)
-				dc_loadstate(config::SavestateSlot);
+				dc_loadstate(config::SavestateSlot, true);
 #endif
 		}
 
@@ -783,6 +797,7 @@ void Emulator::unloadGame()
 #endif
 		NetworkHandshake::term();
 
+		EventManager::event(Event::Terminate);
 		// Flush the VMU files to disk
 		mcfg_DestroyDevices(true);
 		config::Settings::instance().reset();
@@ -791,7 +806,6 @@ void Emulator::unloadGame()
 		settings.platform.system = DC_PLATFORM_DREAMCAST;
 		custom_texture.terminate();
 		state = Init;
-		EventManager::event(Event::Terminate);
 	}
 	term();
 }
@@ -883,6 +897,14 @@ void loadGameSpecificSettings()
 		settings.content.gameId = trim_trailing_ws(std::string(ip_meta.product_number, sizeof(ip_meta.product_number)));
 		// in case there is a null character followed by garbage, which happens
 		settings.content.gameId = settings.content.gameId.c_str();
+		// generic UID so use the ISO volume id instead
+		if (settings.content.gameId == "T0000"
+				|| (settings.content.gameId == "T0000M" && strncmp(ip_meta.software_name, "TNN MOTORSPORTS HARDCORE HEAT", 29) != 0))
+		{
+			std::string volumeId = getVolumeId();
+			if (volumeId != "CDROM" && volumeId != "ISO")
+				settings.content.gameId = volumeId;
+		}
 
 		if (settings.content.gameId.empty())
 			return;
@@ -928,7 +950,7 @@ void Emulator::loadstate(Deserializer& deser)
 #if FEAT_AREC == DYNAREC_JIT
 	aica::arm::recompiler::flush();
 #endif
-	mmu_flush_table();
+	mmu::flushTable();
 #if FEAT_SHREC != DYNAREC_NONE
 	bm_Reset();
 #endif
@@ -937,7 +959,7 @@ void Emulator::loadstate(Deserializer& deser)
 
 	dc_deserialize(deser);
 
-	mmu_set_state();
+	mmu::setState();
 	getSh4Executor()->ResetCache();
 	EventManager::event(Event::LoadState);
 }
