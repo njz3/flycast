@@ -379,6 +379,9 @@ extern Option<int> DriveBoardSpringStrength;
 extern Option<int> ForceFeedbackGain;
 // The device playing player 1's force feedback: AUTO (the one on player 1's port) or its name
 extern OptionString ForceFeedbackDevice;
+// A real NFC card reader (hw/naomi/nfc_reader.h): EMULATED, PCSC, PN532, SEGA or PICO; its name part or serial port
+extern OptionString CardReader;
+extern OptionString CardReaderDevice;
 extern Option<bool, false> FetchBoxart;
 extern Option<bool, false> BoxartDisplayMode;
 extern Option<int, false> UIScaling;

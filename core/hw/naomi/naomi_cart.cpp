@@ -740,6 +740,7 @@ void naomi_cart_Close()
 	printer::term();
 	card_reader::term();
 	card_reader::barcodeTerm();
+	card_reader::realCardTerm();
 	serialModemTerm();
 	hopper::term();
 	delete CurrentCartridge;

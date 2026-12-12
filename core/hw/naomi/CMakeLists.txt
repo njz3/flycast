@@ -36,6 +36,8 @@ target_sources(${PROJECT_NAME} PRIVATE
         netdimm.h
         card_reader.h
         card_reader.cpp
+        nfc_reader.h
+        nfc_reader.cpp
         touchscreen.h
         touchscreen.cpp
         printer.h
@@ -44,3 +46,8 @@ target_sources(${PROJECT_NAME} PRIVATE
         systemsp.cpp
         hopper.h
         hopper.cpp)
+
+# nfc_reader.cpp: the AIC Pico's port found through SetupAPI
+if(WIN32 AND NOT WINDOWS_STORE)
+    target_link_libraries(${PROJECT_NAME} PRIVATE setupapi)
+endif()

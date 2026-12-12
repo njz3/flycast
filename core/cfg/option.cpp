@@ -43,6 +43,8 @@ Option<bool> DriveBoardReverse("DriveBoardReverse", false, "naomi");
 Option<int> DriveBoardSpringStrength("DriveBoardSpringStrength", 100, "naomi");
 Option<int> ForceFeedbackGain("ForceFeedbackGain", 100, "naomi");
 OptionString ForceFeedbackDevice("ForceFeedbackDevice", "AUTO", "naomi");
+OptionString CardReader("CardReader", "EMULATED", "naomi");
+OptionString CardReaderDevice("CardReaderDevice", "", "naomi");
 Option<bool, false> FetchBoxart("FetchBoxart", true);
 Option<bool, false> BoxartDisplayMode("BoxartDisplayMode", true);
 Option<int, false> UIScaling("UIScaling", 100);

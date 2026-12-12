@@ -168,6 +168,7 @@ static void maple_DoDma()
 				card_reader::insertCard(i);
 			last_kcode[i] = mapleInputState[i].kcode;
 		}
+		card_reader::realCardPoll(); // a real NFC card held to the PC's reader
 	}
 
 	const bool swap_msb = (SB_MMSEL == 0);

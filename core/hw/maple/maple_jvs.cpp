@@ -3280,12 +3280,15 @@ struct RFIDReaderWriterImpl : public RFIDReaderWriter
 	void deserialize(Deserializer& deser) override;
 
 	void insertCard();
+	bool isCardInserted() const { return cardInserted; }
+	bool ejectCard();
 	const u8 *getCardData();
 	void setCardData(u8 *data);
 
 private:
 	u32 getStatus() const;
 	std::string getCardPath() const;
+	std::string defaultCardPath(bool realCard = true) const;
 	void loadCard();
 	void saveCard() const;
 
@@ -3294,6 +3297,10 @@ private:
 	bool cardInserted = false;
 	bool cardLocked = false;
 	bool transientData = false;
+	// the inserted card's file, chosen at its insertion: a real card held to the PC's reader later changes nothing
+	std::string cardFile;
+	// the card inserted in a state loaded, whose file can't be told (a real card's): neither read nor saved until ejected
+	bool unsavedCard = false;
 };
 
 std::shared_ptr<maple_device> RFIDReaderWriter::Create() {
@@ -3426,6 +3433,8 @@ u32 RFIDReaderWriterImpl::dma(u32 cmd)
 	case 0xDA:	// unlock card
 		cardLocked = false;
 		cardInserted = false;
+		cardFile.clear();
+		unsavedCard = false;
 		w32(getStatus());
 		NOTICE_LOG(JVS, "RFID card %d unlocked", player_num);
 		os_notify(i18n::T("Card ejected"), 2000);
@@ -3480,9 +3489,17 @@ void RFIDReaderWriterImpl::OnSetup()
 {
 	memset(cardData, 0, sizeof(cardData));
 	transientData = false;
+	cardFile.clear();
+	unsavedCard = false;
 }
 
 std::string RFIDReaderWriterImpl::getCardPath() const
+{
+	return cardFile.empty() ? defaultCardPath() : cardFile;
+}
+
+// The card file: with realCard, the one of the real card on the PC's reader if there is one
+std::string RFIDReaderWriterImpl::defaultCardPath(bool realCard) const
 {
 	int playerNum;
 	if (config::GGPOEnable && !config::ActAsServer)
@@ -3490,12 +3507,15 @@ std::string RFIDReaderWriterImpl::getCardPath() const
 		playerNum = 1;
 	else
 		playerNum = player_num + 1;
+	// a real NFC card on the PC's reader (card_reader.cpp): player 1's card of that access code
+	if (realCard && playerNum == 1 && !card_reader::getRealCardOwner().empty())
+		return hostfs::getArcadeFlashPath() + "-p1-" + card_reader::getRealCardOwner() + ".card";
 	return hostfs::getArcadeFlashPath() + "-p" + std::to_string(playerNum) + ".card";
 }
 
 void RFIDReaderWriterImpl::loadCard()
 {
-	if (transientData)
+	if (transientData || (cardInserted && unsavedCard))
 		return;
 	std::string path = get_save_read_path(getCardPath());
 	FILE *fp = nowide::fopen(path.c_str(), "rb");
@@ -3572,6 +3592,11 @@ void RFIDReaderWriterImpl::saveCard() const
 {
 	if (transientData)
 		return;
+	if (unsavedCard)
+	{
+		INFO_LOG(NAOMI, "Card P%d from a state loaded: not saved", player_num + 1);
+		return;
+	}
 	const std::string path = getCardPath();
 	INFO_LOG(NAOMI, "Saving card file to %s", path.c_str());
 	safeFullSave(path, cardData, sizeof(cardData));
@@ -3592,20 +3617,46 @@ void RFIDReaderWriterImpl::deserialize(Deserializer& deser)
 	deser >> d4Seen;
 	deser >> cardInserted;
 	deser >> cardLocked;
+	// The card's file isn't in the state. Without a real card, the usual file, as before. Else the card's data can't be
+	// told whose (the real card's then, the one on the PC's reader now): the card isn't saved until it is ejected
+	const std::string usual = defaultCardPath(false);
+	unsavedCard = false;
+	if (!cardInserted)
+		cardFile.clear();
+	else if (card_reader::getRealCardOwner().empty() && (cardFile.empty() || cardFile == usual))
+		cardFile = usual;
+	else
+	{
+		cardFile.clear();
+		unsavedCard = true;
+		NOTICE_LOG(NAOMI, "Card P%d from a state loaded while a real card was used: not saved until it is ejected", player_num + 1);
+		os_notify(i18n::T("The card of the state loaded is not saved"), 4000);
+	}
 }
 
 void RFIDReaderWriterImpl::insertCard()
 {
 	if (!cardInserted) {
 		cardInserted = true;
+		cardFile = defaultCardPath();
+		unsavedCard = false;
 		loadCard();
 	}
-	else if (!cardLocked)
+	else
+		ejectCard();
+}
+
+bool RFIDReaderWriterImpl::ejectCard()
+{
+	if (cardInserted && !cardLocked)
 	{
 		cardInserted = false;
+		cardFile.clear();
+		unsavedCard = false;
 		if (!transientData)
 			memset(cardData, 0, sizeof(cardData));
 	}
+	return !cardInserted;
 }
 
 const u8 *RFIDReaderWriterImpl::getCardData() {
@@ -3623,6 +3674,31 @@ void insertRfidCard(int playerNum)
 	std::shared_ptr<maple_device> mapleDev = MapleDevices[1 + playerNum][5];
 	if (mapleDev != nullptr && mapleDev->get_device_type() == MDT_RFIDReaderWriter)
 		std::static_pointer_cast<RFIDReaderWriterImpl>(mapleDev)->insertCard();
+}
+
+static std::shared_ptr<RFIDReaderWriterImpl> getRfidReader(int playerNum)
+{
+	std::shared_ptr<maple_device> mapleDev = MapleDevices[1 + playerNum][5];
+	if (mapleDev != nullptr && mapleDev->get_device_type() == MDT_RFIDReaderWriter)
+		return std::static_pointer_cast<RFIDReaderWriterImpl>(mapleDev);
+	return nullptr;
+}
+
+bool rfidReaderPresent(int playerNum) {
+	return getRfidReader(playerNum) != nullptr;
+}
+
+bool rfidCardInserted(int playerNum)
+{
+	auto reader = getRfidReader(playerNum);
+	return reader != nullptr && reader->isCardInserted();
+}
+
+// The card taken out, unless the game locks it: whether no card is in
+bool ejectRfidCard(int playerNum)
+{
+	auto reader = getRfidReader(playerNum);
+	return reader == nullptr || reader->ejectCard();
 }
 
 void setRfidCardData(int playerNum, u8 *data)

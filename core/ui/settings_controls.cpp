@@ -1165,6 +1165,40 @@ void gui_settings_controls(std::array<bool, 4>& mapleDevicesChanges, std::array<
 	forceFeedbackSettings();
 
 	ImGui::Spacing();
+	header(T("Card Reader"));
+	{
+		// A real NFC card reader (hw/naomi/nfc_reader.h): the card held to it picks the player's card file
+		static const char *values[] = { "EMULATED", "PCSC", "PN532", "SEGA", "PICO" };
+		static const char *labels[] = { "Emulated (Insert Card button)", "Real PC/SC reader", "Real PN532 reader (serial port)",
+				"Real Sega Aime reader (serial port)", "Real AIC Pico reader (USB)" };
+		int current = 0;
+		for (int i = 0; i < 5; i++)
+			if (stricmp(config::CardReader.get().c_str(), values[i]) == 0)
+				current = i;
+		if (stricmp(config::CardReader.get().c_str(), "AIC_PICO") == 0) // its other name (nfc_reader.cpp)
+			current = 4;
+		if (ImGui::BeginCombo(T("Card Reader"), T(labels[current]), ImGuiComboFlags_None))
+		{
+			for (int i = 0; i < 5; i++)
+				if (ImGui::Selectable(T(labels[i]), i == current))
+					config::CardReader = values[i];
+			ImGui::EndCombo();
+		}
+		ImGui::SameLine();
+		ShowHelpMarker(T("A real card (Aime, Banapass, FeliCa) held to a real reader of the PC picks the player's card "
+				"(<game>-<access code>.card) and inserts it, as Insert Card does: Initial D, Derby Owners Club, Club Kart, WCCF. "
+				"Windows and Linux. Applied when the game resumes."));
+		if (current != 0)
+			InputText(T("Card Reader Device"), &config::CardReaderDevice.get());
+		if (current != 0)
+		{
+			ImGui::SameLine();
+			ShowHelpMarker(T("PC/SC: part of the reader's name, empty for the first one. PN532 and Sega: the serial port "
+					"(COM5, /dev/ttyUSB0; COM5:38400 for another speed). AIC Pico: empty to find its AIME port by itself."));
+		}
+	}
+
+	ImGui::Spacing();
 	header(T("Dreamcast Devices"));
     {
 		bool is_there_any_xhair = false;
