@@ -86,6 +86,12 @@ public:
 	// kept while that card is on the PC's reader; else the usual one. Never the file of a card ejected before
 	void newCard()
 	{
+		if (cardFile.empty() && realCardPending && !file_exists(get_save_read_path(ownerCardPath())))
+		{
+			// a real card without a card file, held to the PC's reader once the game no longer waited for a card
+			cardFile = ownerCardPath();
+			realCardPending = false;
+		}
 		if (cardFile.empty())
 			cardFile = hostfs::getArcadeFlashPath() + ".card";
 		cardInserted = true;
@@ -253,12 +259,12 @@ public:
 		return outBuffer.size();
 	}
 
-	// The game polls the reader with this command until a card is in. Put in before, the card is taken for a jam (Initial D)
-	bool waitsForCard() const override {
+protected:
+	// The game polls the reader with this command until a card is in
+	bool readWaitingForCard() const {
 		return rxCommandLen > 4 && rxCommand[0] == CARD_READ && rxCommand[4] == '2';
 	}
 
-protected:
 	enum Commands
 	{
 		CARD_INIT			= 0x10,
@@ -458,6 +464,12 @@ public:
 
 	~InitialDCardReader() override {
 		SCIFSerialPort::Instance().setPipe(nullptr);
+	}
+
+	// A card put in before the game waits for one is taken for a jam (CARD JAM). Derby, on the same reader, isn't known
+	// to wait for a card the same way: there the card is inserted at once, as Insert Card does
+	bool waitsForCard() const override {
+		return readWaitingForCard();
 	}
 };
 
