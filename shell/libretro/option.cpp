@@ -36,6 +36,9 @@ Option<bool> AutoLoadState("");
 Option<bool> AutoSaveState("");
 Option<int, false> SavestateSlot("");
 Option<bool> ForceFreePlay(CORE_OPTION_NAME "_force_freeplay", true);
+// No real card reader in the libretro core (hw/naomi/nfc_reader.cpp): the emulated card only
+OptionString CardReader("", "EMULATED");
+OptionString CardReaderDevice("", "");
 
 // Sound
 

@@ -3247,3 +3247,43 @@ msgstr "Impossible d'écrire dans le dossier d'écriture"
 # njz3 fork: write folder that can't be written to
 msgid "Nothing is saved: the settings and the game saves are read from the usual folders and not written."
 msgstr "Rien n'est sauvegardé : les réglages et les sauvegardes des jeux sont lus dans les dossiers habituels et ne sont pas écrits."
+
+# njz3 fork: real card reader
+msgid "Card Reader"
+msgstr "Lecteur de cartes"
+
+# njz3 fork: real card reader
+msgid "Emulated (Insert Card button)"
+msgstr "Émulé (bouton Insérer Carte)"
+
+# njz3 fork: real card reader
+msgid "Real PC/SC reader"
+msgstr "Vrai lecteur PC/SC"
+
+# njz3 fork: real card reader
+msgid "Real PN532 reader (serial port)"
+msgstr "Vrai lecteur PN532 (port série)"
+
+# njz3 fork: real card reader
+msgid "Real Sega Aime reader (serial port)"
+msgstr "Vrai lecteur Sega Aime (port série)"
+
+# njz3 fork: real card reader
+msgid "Real AIC Pico reader (USB)"
+msgstr "Vrai lecteur AIC Pico (USB)"
+
+# njz3 fork: real card reader
+msgid "A real card (Aime, Banapass, FeliCa) held to a real reader of the PC picks the player's card (<game>-<access code>.card) and inserts it, as Insert Card does: Initial D, Derby Owners Club, Club Kart, WCCF. Windows and Linux. Applied when the game resumes."
+msgstr "Une vraie carte (Aime, Banapass, FeliCa) posée sur un vrai lecteur du PC choisit la carte du joueur (<jeu>-<code d'accès>.card) et l'insère, comme Insérer Carte : Initial D, Derby Owners Club, Club Kart, WCCF. Windows et Linux. Appliqué à la reprise du jeu."
+
+# njz3 fork: real card reader
+msgid "Card Reader Device"
+msgstr "Périphérique du lecteur de cartes"
+
+# njz3 fork: real card reader
+msgid "PC/SC: part of the reader's name, empty for the first one. PN532 and Sega: the serial port (COM5, /dev/ttyUSB0; COM5:38400 for another speed). AIC Pico: empty to find its AIME port by itself."
+msgstr "PC/SC : une partie du nom du lecteur, vide pour le premier. PN532 et Sega : le port série (COM5, /dev/ttyUSB0 ; COM5:38400 pour une autre vitesse). AIC Pico : vide pour trouver son port AIME tout seul."
+
+# njz3 fork: real card reader
+msgid "The card of the state loaded is not saved"
+msgstr "La carte de l'état chargé n'est pas sauvegardée"

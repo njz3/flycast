@@ -146,6 +146,9 @@ constexpr int maple_getPortCount(MapleDeviceType type, MaplePortType port)
 bool maple_atomiswave_coin_chute(int slot);
 void push_vmu_screen(int bus_id, int bus_port, u8* buffer);
 void insertRfidCard(int playerNum);
+bool rfidReaderPresent(int playerNum);
+bool rfidCardInserted(int playerNum);
+bool ejectRfidCard(int playerNum);
 const u8 *getRfidCardData(int playerNum);
 void setRfidCardData(int playerNum, u8 *data);
 
