@@ -153,10 +153,11 @@ static bool loadBios(const char *biosName, Archive *child_archive, Archive *pare
 
 static const Game *FindGame(const char *filename)
 {
-	std::string gameName = get_file_basename(filename);
+	std::string gameName = filename;
 	size_t folder_pos = get_last_slash_pos(gameName);	// Only for standard path
 	if (folder_pos != std::string::npos)
 		gameName = gameName.substr(folder_pos + 1);
+	gameName = get_file_basename(gameName);
 
 	for (int i = 0; Games[i].name != nullptr; i++)
 		if (gameName == Games[i].name)
@@ -172,8 +173,11 @@ void naomi_cart_LoadBios(const char *filename)
 	{
 		if (settings.naomi.slave)
 		{
-			if (!loadBios(filename, nullptr, nullptr, config::Region))
-				throw NaomiCartException(strprintf(T("Error: cannot load BIOS %s"), filename));
+			// The BIOS name may follow the folder of the game
+			std::string biosName = filename;
+			biosName = biosName.substr(get_last_slash_pos(biosName) + 1);
+			if (!loadBios(biosName.c_str(), nullptr, nullptr, config::Region))
+				throw NaomiCartException(strprintf(T("Error: cannot load BIOS %s"), biosName.c_str()));
 			bios_loaded = true;
 		}
 		return;
@@ -533,9 +537,9 @@ void naomi_cart_LoadRom(const std::string& path, const std::string& fileName, Lo
 
 	if (settings.naomi.slave)
 	{
-		// Normal slaves only get the BIOS name, while derby gets the rom path, which has a .zip or .7z extension.
-		// Not a very robust test though
-		if (path.find('.') == path.npos)
+		// Normal slaves only get the folder of the game and the BIOS name, while derby gets the rom path,
+		// which has a .zip or .7z extension. Only look at the file name since the folder may have dots.
+		if (fileName.find('.') == fileName.npos)
 		{
 			CurrentCartridge = new NaomiCartridge(0);
 #ifndef LIBRETRO

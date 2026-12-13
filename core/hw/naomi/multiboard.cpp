@@ -27,6 +27,7 @@
 #include <errno.h>
 #endif
 #include "oslib/oslib.h"
+#include "oslib/storage.h"
 #include "naomi_cart.h"
 #include "naomi_roms.h"
 #include "naomi_regs.h"
@@ -422,7 +423,15 @@ void Multiboard::startSlave()
 		// DOC slaves have the same cart as master
 		romPath = settings.content.path;
 	else
+	{
 		romPath = CurrentCartridge->game->bios == nullptr ? "naomi" : CurrentCartridge->game->bios;
+		// The other slaves only get a BIOS name: add the folder of the game so that they look for the BIOS there, like the master
+		try {
+			const std::string gameDir = hostfs::storage().getParentPath(settings.content.path);
+			if (!gameDir.empty())
+				romPath = hostfs::storage().getSubPath(gameDir, romPath);
+		} catch (const FlycastException&) { }
+	}
 
 	for (int i = 0; i < slaves; i++)
 	{

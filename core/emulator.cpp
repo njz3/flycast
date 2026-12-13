@@ -620,7 +620,8 @@ void Emulator::loadGame(const char *path, LoadProgress *progress)
 					settings.content.title = get_file_basename(info.name);
 			} catch (const hostfs::StorageException& e) {
 				if (settings.naomi.slave)
-					settings.content.fileName = path;
+					// Folder of the game and BIOS name, which isn't a file
+					settings.content.fileName = settings.content.path.substr(get_last_slash_pos(settings.content.path) + 1);
 				else
 					throw;
 			}
