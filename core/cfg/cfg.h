@@ -21,6 +21,9 @@ void setTransient(const std::string& section, const std::string& key, const std:
 bool isTransient(const std::string& section, const std::string& key);
 
 void parseCommandLine(int argc, const char * const argv[]);
+// --version: writes the version line to stdout and returns true; the caller then quits with 0
+bool printVersion(int argc, const char * const argv[]);
+std::string versionLine();
 
 void setAutoSave(bool autoSave);
 bool hasSection(const std::string& section);

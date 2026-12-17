@@ -418,6 +418,8 @@ int remove(char const *name)
 int main(int argc, char* argv[])
 {
 	nowide::args _(argc, argv);
+	if (config::printVersion(argc, argv))
+		return 0;
 	agent::init(argc, argv);
 
 	WSADATA wsaData;

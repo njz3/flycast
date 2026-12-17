@@ -66,6 +66,20 @@ Automated test results are available from the builds page as well.
 
 &emsp;Grab the latest build from [**the builds page**](https://flyinghead.github.io/flycast-builds/), or the [**GitHub Actions**](https://github.com/flyinghead/flycast/actions/workflows/uwp.yml). Then install it using the **Xbox Device Portal**.
 
+## Version on the command line (FFB Edition)
+
+`flycast --version` writes one line to the standard output and quits with the code 0, without starting anything:
+
+```
+flycast 2.7-405-20261213-njz3 FFB Edition (64-bit)
+```
+
+The format is the one of the other emulators of the Racecab cabinets: `<program> <version> <edition> (<32|64>-bit)`,
+the version being `<number>-<build date yyyymmdd>-<fork>`. The number is the git version without its leading `v` and its
+commit hash (`v2.7-405-gda477efb8` gives `2.7-405`). On Windows the line goes to the console Flycast is started from, or
+to the file or pipe it is redirected to. PowerShell doesn't wait for a GUI program: read the line through a pipe,
+`$version = flycast --version | Out-String`. `flycast --help` lists the other options.
+
 ## Build from source
 
 ### macOS

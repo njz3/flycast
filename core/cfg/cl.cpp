@@ -18,14 +18,70 @@
 */
 #include "cfg/cfg.h"
 #include "stdclass.h"
+#include "version.h"
 #include <cstdio>
 #include <cstring>
+#include <string>
+#if defined(_WIN32) && !defined(TARGET_UWP)
+#include <windows.h>
+#endif
 
 namespace config
 {
 
+// Windows: flycast is a GUI program, without a console of its own. Its output then goes to the console it was started
+// from, unless it is redirected (to a file or a pipe)
+static void useParentConsole()
+{
+#if defined(_WIN32) && !defined(TARGET_UWP)
+	const DWORD type = GetFileType(GetStdHandle(STD_OUTPUT_HANDLE));
+	if ((type == FILE_TYPE_UNKNOWN || type == FILE_TYPE_CHAR) && AttachConsole(ATTACH_PARENT_PROCESS))
+	{
+		if (type == FILE_TYPE_UNKNOWN)
+			freopen("CONOUT$", "w", stdout);
+		if (GetFileType(GetStdHandle(STD_ERROR_HANDLE)) == FILE_TYPE_UNKNOWN)
+			freopen("CONOUT$", "w", stderr);
+	}
+#endif
+}
+
+// <program> <number>-<build date yyyymmdd>-<fork> <edition> (<32|64>-bit), as the other emulators of the cabinets:
+// flycast 2.7-405-20261213-njz3 FFB Edition (64-bit). The number is the git version without its leading v and its hash
+std::string versionLine()
+{
+	std::string number = GIT_VERSION;
+	if (!number.empty() && number[0] == 'v')
+		number = number.substr(1);
+	const size_t hash = number.find("-g");
+	if (hash != std::string::npos)
+		number = number.substr(0, hash);
+	if (number.empty())
+		number = "0";
+	std::string date;
+	for (const char *p = BUILD_DATE; *p != '\0' && *p != 'T' && date.size() < 8; p++)
+		if (*p >= '0' && *p <= '9')
+			date += *p;
+	if (date.size() == 8)
+		number += "-" + date;
+	return "flycast " + number + "-njz3 FFB Edition (" + std::to_string(sizeof(void *) * 8) + "-bit)";
+}
+
+bool printVersion(int argc, const char * const argv[])
+{
+	for (int i = 1; i < argc; i++)
+		if (!strcmp(argv[i], "--version") || !strcmp(argv[i], "-version"))
+		{
+			useParentConsole();
+			printf("%s\n", versionLine().c_str());
+			fflush(stdout);
+			return true;
+		}
+	return false;
+}
+
 static void usage(const char *exe)
 {
+	useParentConsole();
 	fprintf(stderr, "Usage: %s [option]... [<rom path>]\n", exe);
 	fprintf(stderr, "Options:\n");
 	fprintf(stderr, "-config section:key=value,...  set a transient config value.\n");
@@ -40,6 +96,8 @@ static void usage(const char *exe)
 	fprintf(stderr, "-agent-show                    the same with the window shown and the sound.\n");
 	fprintf(stderr, "-no-throttle                   agent mode: as fast as possible instead of real time.\n");
 	fprintf(stderr, "-load-state <file>             agent mode: start from this save state.\n");
+	fprintf(stderr, "--version                      write the version on one line and quit:\n");
+	fprintf(stderr, "                               %s\n", versionLine().c_str());
 	fprintf(stderr, "-help                          display this help\n");
 }
 
@@ -195,6 +253,9 @@ void parseCommandLine(int argc, const char * const argv[])
 			usage(exe);
 			exit(0);
 		}
+		// handled by printVersion() before anything else
+		if (!strcmp(argv[i], "--version") || !strcmp(argv[i], "-version"))
+			continue;
 		if (!strcmp(argv[i], "-config") || !strcmp(argv[i], "--config"))
 		{
 			if (i < argc - 1)
