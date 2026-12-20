@@ -154,7 +154,8 @@ endif()
 find_package(Git)
 if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
 	execute_process(
-		COMMAND ${GIT_EXECUTABLE} describe --tags --always
+		# Our release tags (v2.7-415-ffbedition-20261220) are left out: the version stays counted from upstream's tag
+		COMMAND ${GIT_EXECUTABLE} describe --tags --always --exclude "*-ffbedition-*"
 		WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 		OUTPUT_VARIABLE GIT_VERSION
 		OUTPUT_STRIP_TRAILING_WHITESPACE
