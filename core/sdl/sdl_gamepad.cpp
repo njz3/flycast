@@ -285,6 +285,15 @@ SDLGamepad::SDLGamepad(int maple_port, int joystick_idx, SDL_Joystick* sdl_joyst
 		u32 hapq = SDL_HapticQuery(haptic);
 		INFO_LOG(INPUT, "SDL_HapticQuery: supported: %x", hapq);
 		isWheel = SDL_JoystickGetType(sdl_joystick) == SDL_JOYSTICK_TYPE_WHEEL;
+		// vJoy can fail an effect creation when it arrives right behind other force feedback reports
+		// (a race in its driver between the game's request and the feeder's read). Windows' pid.dll
+		// then destroys an effect block that was never allocated and crashes. Give the feeder time to
+		// pick up the previous reports before each creation.
+		const auto settle = []() {
+#ifdef _WIN32
+			SDL_Delay(50);
+#endif
+		};
 		// Also for the force feedback devices that SDL doesn't see as wheels, such as vJoy without a
 		// steering axis: their rumble would otherwise go through SDL_JoystickRumble, whose DirectInput
 		// implementation resets the device and cancels the other effects
@@ -297,6 +306,7 @@ SDLGamepad::SDLGamepad(int maple_port, int joystick_idx, SDL_Joystick* sdl_joyst
 			effect.periodic.period = 40; 			// 25 Hz
 			effect.periodic.magnitude = 0x7fff;
 			effect.periodic.length = SDL_HAPTIC_INFINITY;
+			settle();
 			sineEffectId = SDL_HapticNewEffect(haptic, &effect);
 			if (sineEffectId != -1)
 			{
@@ -323,6 +333,7 @@ SDLGamepad::SDLGamepad(int maple_port, int joystick_idx, SDL_Joystick* sdl_joyst
 			effect.constant.length = SDL_HAPTIC_INFINITY;
 			effect.constant.delay = 0;
 			effect.constant.level = 0; // updated when used
+			settle();
 			constEffectId = SDL_HapticNewEffect(haptic, &effect);
 			if (constEffectId != -1)
 				NOTICE_LOG(INPUT, "wheel %d: haptic constant supported", sdl_joystick_instance);
@@ -337,6 +348,7 @@ SDLGamepad::SDLGamepad(int maple_port, int joystick_idx, SDL_Joystick* sdl_joyst
 			effect.condition.left_sat[0] = effect.condition.right_sat[0] = 0xffff;
 			// how fast to increase the force
 			effect.condition.left_coeff[0] = effect.condition.right_coeff[0] = 0x7fff;
+			settle();
 			springEffectId = SDL_HapticNewEffect(haptic, &effect);
 			if (springEffectId != -1)
 				NOTICE_LOG(INPUT, "wheel %d: haptic spring supported", sdl_joystick_instance);
@@ -351,6 +363,7 @@ SDLGamepad::SDLGamepad(int maple_port, int joystick_idx, SDL_Joystick* sdl_joyst
 			effect.condition.left_sat[0] = effect.condition.right_sat[0] = 0xffff;
 			// how fast to increase the force
 			effect.condition.left_coeff[0] = effect.condition.right_coeff[0] = 0x7fff;
+			settle();
 			damperEffectId = SDL_HapticNewEffect(haptic, &effect);
 			if (damperEffectId != -1)
 				NOTICE_LOG(INPUT, "wheel %d: haptic damper supported", sdl_joystick_instance);
