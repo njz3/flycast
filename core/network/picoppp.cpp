@@ -1286,7 +1286,9 @@ void PicoThread::run()
 	{
 		upnp = std::make_shared<MiniUPnP>();
 		pnpFuture = std::move(
-			std::async(std::launch::async, [this]()
+			// Keep our own reference: run() releases its member when the game exits, possibly
+			// before the router discovery (about 2 s) is over
+			std::async(std::launch::async, [upnp = this->upnp, ports = this->ports]()
 			{
 				// Initialize miniupnpc and map network ports
 				ThreadName _("UPNP-init");
@@ -1458,7 +1460,10 @@ void PicoThread::run()
 	pico_stack_deinit();
 	if (upnp)
 	{
-		std::thread pnpTerm([upnp = this->upnp]() {
+		// Let the port mapping finish before terminating, without delaying the exit
+		std::thread pnpTerm([upnp = this->upnp, pnpFuture = std::move(pnpFuture)]() mutable {
+			if (pnpFuture.valid())
+				pnpFuture.wait();
 			upnp->Term();
 		});
 		pnpTerm.detach();
